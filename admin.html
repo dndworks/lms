@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>디앤디웍스 관리자 대시보드</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 상단 네비게이션 헤더 -->
+  <header class="bg-slate-900 text-white sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-500 text-white flex items-center justify-center font-bold text-sm">
+          D&amp;D
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">디앤디웍스 관리자</h1>
+          <p class="text-[11px] text-slate-400">충주지식산업센터 IT·AI 코칭/북클럽</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="refreshBtn" onclick="loadStudents()" class="hidden text-xs font-medium text-slate-200 hover:text-white px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+          새로고침
+        </button>
+        <button id="logoutBtn" onclick="logout()" class="hidden text-xs font-medium text-rose-300 hover:text-rose-200 px-3 py-2 rounded-lg border border-slate-700 hover:bg-slate-800 transition">
+          로그아웃
+        </button>
+        <a href="index.html" class="text-xs font-medium text-indigo-300 hover:text-white px-3 py-2 rounded-lg border border-indigo-500/40 hover:bg-indigo-600/30 transition">
+          학부모 포털
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white bg-slate-900 fade-in"></div>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- 1. 관리자 로그인 화면 -->
+    <section id="loginSection" class="max-w-md mx-auto mt-8 sm:mt-16 fade-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="text-center mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white mx-auto flex items-center justify-center mb-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <h2 class="text-xl font-bold text-slate-900">관리자 인증</h2>
+          <p class="text-sm text-slate-500 mt-1">운영자 비밀번호를 입력해 주세요.</p>
+        </div>
+
+        <div id="loginError" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+        <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+          <div>
+            <label for="adminPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">비밀번호</label>
+            <input
+              id="adminPassword"
+              type="password"
+              required
+              placeholder="관리자 비밀번호"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <button
+            id="loginSubmitBtn"
+            type="submit"
+            class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition disabled:opacity-60"
+          >
+            대시보드 접속
+          </button>
+        </form>
+      </div>
+
+      <div id="configWarning" class="hidden mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
+        <strong>설정 안내:</strong> <code class="bg-amber-100 px-1 rounded">admin.html</code> 상단의 <code class="bg-amber-100 px-1 rounded">API_URL</code>에 배포한 Apps Script 웹 앱 URL을 입력해 주세요.
+      </div>
+    </section>
+
+    <!-- 2. 관리자 대시보드 화면 -->
+    <section id="dashboardSection" class="hidden space-y-6 fade-in">
+
+      <!-- KPI 카드 영역 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">전체 재원생 (ACTIVE)</p>
+          <p id="kpiActive" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">조건부 무료 (Lv.1~2)</p>
+          <p id="kpiFree" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">유료 구독 (Lv.3~4)</p>
+          <p id="kpiPaid" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-rose-200 bg-rose-50/40 p-4 sm:p-5 shadow-sm">
+          <p class="text-xs font-semibold text-rose-600">과제 2회↑ 미제출 경고</p>
+          <p id="kpiWarning" class="text-2xl font-bold text-rose-700 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- 필터 바 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <label for="filterTrack" class="text-xs font-semibold text-slate-600">트랙</label>
+          <select id="filterTrack" onchange="loadStudents()" class="text-xs rounded-lg border border-slate-300 px-2.5 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">전체 트랙</option>
+            <option value="OA_DIAT">OA (DIAT)</option>
+            <option value="BLOCK_AICO">블록코딩 (aico/ABC)</option>
+            <option value="TEXT_COSPRO">텍스트코딩 (COS Pro)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="filterLevel" class="text-xs font-semibold text-slate-600">레벨</label>
+          <select id="filterLevel" onchange="loadStudents()" class="text-xs rounded-lg border border-slate-300 px-2.5 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">전체 레벨</option>
+            <option value="Lv1">Lv1 (무료)</option>
+            <option value="Lv2">Lv2 (무료)</option>
+            <option value="Lv3">Lv3 (유료)</option>
+            <option value="Lv4">Lv4 (유료)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="filterStatus" class="text-xs font-semibold text-slate-600">상태</label>
+          <select id="filterStatus" onchange="loadStudents()" class="text-xs rounded-lg border border-slate-300 px-2.5 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">전체 상태</option>
+            <option value="ACTIVE">재원중</option>
+            <option value="HOLD">보류</option>
+            <option value="DROPPED">중단/탈락</option>
+            <option value="GRADUATED">수료</option>
+          </select>
+        </div>
+
+        <span id="tableCountBadge" class="ml-auto text-xs font-medium text-slate-500">0명</span>
+      </div>
+
+      <!-- 학생 목록 테이블 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                <th class="px-4 py-3">학생 / 코드</th>
+                <th class="px-4 py-3">학부모 / 연락처</th>
+                <th class="px-4 py-3">트랙 / 레벨</th>
+                <th class="px-4 py-3">상태</th>
+                <th class="px-4 py-3">과제 미제출</th>
+                <th class="px-4 py-3 text-right">관리 액션</th>
+              </tr>
+            </thead>
+            <tbody id="studentTableBody" class="divide-y divide-slate-100 text-xs">
+              <tr>
+                <td colspan="6" class="px-4 py-10 text-center text-slate-400">데이터를 불러오는 중...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- 모달: 주차별 진도 / 과제 입력 -->
+  <div id="progressModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">진도 / 과제 기록</h3>
+          <p id="progressModalStudent" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('progressModal')" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="submitProgress(event)" class="space-y-3.5 text-xs">
+        <input type="hidden" id="progStudentId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">주차 번호</label>
+            <input id="progWeekNo" type="number" min="1" value="1" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">수업 일자</label>
+            <input id="progDate" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">출석</label>
+            <select id="progAttendance" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="PRESENT">출석</option>
+              <option value="LATE">지각</option>
+              <option value="ABSENT">결석</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">과제 상태</label>
+            <select id="progAssignment" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="SUBMITTED">제출완료</option>
+              <option value="MISSED">미제출 (경고 누적)</option>
+              <option value="RESUBMIT">재제출요청</option>
+              <option value="EXEMPT">면제</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">해당 주차 진도율 (0~100%)</label>
+          <input id="progRate" type="number" min="0" max="100" value="100" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">코치 내부 메모 (학부모 비공개)</label>
+          <textarea id="progNote" rows="2" placeholder="특이사항이나 다음 주 지도 포인트" class="w-full px-3 py-2 rounded-lg border border-slate-300"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('progressModal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">취소</button>
+          <button type="submit" id="progSaveBtn" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 모달: 성과 리포트 작성 -->
+  <div id="reportModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">성과 리포트 작성</h3>
+          <p id="reportModalStudent" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('reportModal')" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="submitReport(event)" class="space-y-3.5 text-xs">
+        <input type="hidden" id="repStudentId" />
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">대상 기간</label>
+          <input id="repPeriod" type="text" required placeholder="예: 2026년 12월" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">성취 요약 (학부모 노출)</label>
+          <textarea id="repSummary" rows="2" required class="w-full px-3 py-2 rounded-lg border border-slate-300"></textarea>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">강점 및 우수 사례</label>
+          <textarea id="repStrengths" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300"></textarea>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">다음 목표 / 가정 협조 사항</label>
+          <textarea id="repNextGoal" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300"></textarea>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">대표 산출물 링크 (선택)</label>
+          <input id="repPortfolioUrl" type="url" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <label class="flex items-center gap-2 pt-1 cursor-pointer">
+          <input id="repPublished" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600" />
+          <span class="font-semibold text-slate-700">학부모 포털에 즉시 공개</span>
+        </label>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('reportModal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">취소</button>
+          <button type="submit" id="repSaveBtn" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">리포트 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * [필수 설정]
+     * Apps Script 웹 앱 배포 후 발급받은 URL을 아래에 붙여넣으세요.
+     */
+    const API_URL = "여기에_APPS_SCRIPT_웹앱_URL_입력";
+    const TOKEN_KEY = "dnd_admin_token";
+
+    const TRACK_LABELS = {
+      OA_DIAT: "OA (DIAT)",
+      BLOCK_AICO: "블록코딩",
+      TEXT_COSPRO: "텍스트코딩"
+    };
+
+    const STATUS_BADGES = {
+      ACTIVE: { text: "재원중", cls: "bg-emerald-50 text-emerald-700" },
+      HOLD: { text: "보류", cls: "bg-amber-50 text-amber-700" },
+      DROPPED: { text: "중단/탈락", cls: "bg-rose-50 text-rose-700" },
+      GRADUATED: { text: "수료", cls: "bg-blue-50 text-blue-700" }
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (!API_URL || API_URL.includes("여기에_")) {
+        document.getElementById("configWarning").classList.remove("hidden");
+      }
+      document.getElementById("progDate").value = new Date().toISOString().slice(0, 10);
+
+      const savedToken = sessionStorage.getItem(TOKEN_KEY);
+      if (savedToken) {
+        enterDashboard();
+      }
+    });
+
+    async function callApi(payload) {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await response.json();
+    }
+
+    async function handleAdminLogin(event) {
+      event.preventDefault();
+      const errBox = document.getElementById("loginError");
+      const btn = document.getElementById("loginSubmitBtn");
+      const password = document.getElementById("adminPassword").value;
+
+      errBox.classList.add("hidden");
+      if (!API_URL || API_URL.includes("여기에_")) {
+        errBox.textContent = "API_URL을 먼저 설정해 주세요.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "인증 중...";
+
+      try {
+        const res = await callApi({ action: "admin_login", password });
+        if (!res.ok) {
+          errBox.textContent = res.error || "로그인에 실패했습니다.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+        sessionStorage.setItem(TOKEN_KEY, res.session_token);
+        document.getElementById("adminPassword").value = "";
+        enterDashboard();
+      } catch (e) {
+        errBox.textContent = "서버 통신 오류가 발생했습니다.";
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "대시보드 접속";
+      }
+    }
+
+    function enterDashboard() {
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("dashboardSection").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("refreshBtn").classList.remove("hidden");
+      loadStudents();
+    }
+
+    function logout() {
+      sessionStorage.removeItem(TOKEN_KEY);
+      document.getElementById("dashboardSection").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("refreshBtn").classList.add("hidden");
+      document.getElementById("loginSection").classList.remove("hidden");
+    }
+
+    async function loadStudents() {
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      const track = document.getElementById("filterTrack").value;
+      const level = document.getElementById("filterLevel").value;
+      const status = document.getElementById("filterStatus").value;
+      const tbody = document.getElementById("studentTableBody");
+
+      tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">학생 목록을 불러오는 중...</td></tr>`;
+
+      try {
+        const res = await callApi({ action: "get_students", token, track, level, status });
+        if (!res.ok) {
+          showToast(res.error || "목록 조회 실패", true);
+          if (String(res.error || "").includes("만료")) logout();
+          return;
+        }
+        const students = Array.isArray(res.data) ? res.data : [];
+        updateKpis(students);
+        renderTable(students);
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-10 text-center text-rose-500">통신 오류가 발생했습니다.</td></tr>`;
+      }
+    }
+
+    function updateKpis(students) {
+      const active = students.filter(s => s.status === "ACTIVE").length;
+      const free = students.filter(s => s.level === "Lv1" || s.level === "Lv2").length;
+      const paid = students.filter(s => s.level === "Lv3" || s.level === "Lv4").length;
+      const warning = students.filter(s => Number(s.missed_count || 0) >= 2).length;
+
+      document.getElementById("kpiActive").textContent = active;
+      document.getElementById("kpiFree").textContent = free;
+      document.getElementById("kpiPaid").textContent = paid;
+      document.getElementById("kpiWarning").textContent = warning;
+    }
+
+    function renderTable(students) {
+      document.getElementById("tableCountBadge").textContent = `총 ${students.length}명`;
+      const tbody = document.getElementById("studentTableBody");
+      tbody.innerHTML = "";
+
+      if (students.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">조건에 맞는 학생이 없습니다.</td></tr>`;
+        return;
+      }
+
+      students.forEach(s => {
+        const st = STATUS_BADGES[s.status] || { text: s.status, cls: "bg-slate-100 text-slate-700" };
+        const missed = Number(s.missed_count || 0);
+        const isWarn = missed >= 2;
+        const nextStatus = s.status === "HOLD" ? "ACTIVE" : "HOLD";
+        const nextStatusLabel = s.status === "HOLD" ? "재원 전환" : "보류 전환";
+
+        const tr = document.createElement("tr");
+        tr.className = isWarn ? "bg-rose-50/30 hover:bg-rose-50/60 transition" : "hover:bg-slate-50 transition";
+        tr.innerHTML = `
+          <td class="px-4 py-3.5">
+            <div class="font-bold text-slate-900">${escapeHtml(s.student_name)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(s.auth_code)}</div>
+          </td>
+          <td class="px-4 py-3.5">
+            <div class="text-slate-700">${escapeHtml(s.parent_name || "-")}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(s.parent_phone || "-")}</div>
+          </td>
+          <td class="px-4 py-3.5">
+            <span class="font-medium text-slate-800">${escapeHtml(TRACK_LABELS[s.track] || s.track)}</span>
+            <span class="ml-1.5 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">${escapeHtml(s.level)}</span>
+          </td>
+          <td class="px-4 py-3.5">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${st.cls}">${escapeHtml(st.text)}</span>
+          </td>
+          <td class="px-4 py-3.5">
+            ${isWarn
+              ? `<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 font-bold text-[11px]">경고 ${missed}회</span>`
+              : `<span class="text-slate-500">${missed}회</span>`
+            }
+          </td>
+          <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
+            <button onclick="openProgressModal('${escapeJs(s.student_id)}', '${escapeJs(s.student_name)}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold">
+              진도입력
+            </button>
+            <button onclick="openReportModal('${escapeJs(s.student_id)}', '${escapeJs(s.student_name)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold">
+              리포트
+            </button>
+            <button onclick="toggleStatus('${escapeJs(s.student_id)}', '${nextStatus}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-medium">
+              ${nextStatusLabel}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function toggleStatus(studentId, newStatus) {
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      try {
+        const res = await callApi({ action: "update_status", token, student_id: studentId, status: newStatus });
+        if (!res.ok) {
+          showToast(res.error || "상태 변경 실패", true);
+          return;
+        }
+        showToast("학생 상태가 변경되었습니다.");
+        loadStudents();
+      } catch (e) {
+        showToast("통신 오류가 발생했습니다.", true);
+      }
+    }
+
+    function openProgressModal(studentId, studentName) {
+      document.getElementById("progStudentId").value = studentId;
+      document.getElementById("progressModalStudent").textContent = `${studentName} (${studentId})`;
+      document.getElementById("progNote").value = "";
+      document.getElementById("progressModal").classList.remove("hidden");
+    }
+
+    function openReportModal(studentId, studentName) {
+      document.getElementById("repStudentId").value = studentId;
+      document.getElementById("reportModalStudent").textContent = `${studentName} (${studentId})`;
+      document.getElementById("repSummary").value = "";
+      document.getElementById("repStrengths").value = "";
+      document.getElementById("repNextGoal").value = "";
+      document.getElementById("repPortfolioUrl").value = "";
+      document.getElementById("reportModal").classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    async function submitProgress(event) {
+      event.preventDefault();
+      const btn = document.getElementById("progSaveBtn");
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      btn.disabled = true;
+
+      try {
+        const res = await callApi({
+          action: "save_progress",
+          token,
+          student_id: document.getElementById("progStudentId").value,
+          week_no: Number(document.getElementById("progWeekNo").value),
+          session_date: document.getElementById("progDate").value,
+          attendance: document.getElementById("progAttendance").value,
+          assignment_status: document.getElementById("progAssignment").value,
+          progress_rate: Number(document.getElementById("progRate").value),
+          coach_note: document.getElementById("progNote").value.trim()
+        });
+        if (!res.ok) {
+          showToast(res.error || "저장 실패", true);
+          return;
+        }
+        showToast(`저장 완료 (누적 미제출: ${res.missed_count}회)`);
+        closeModal("progressModal");
+        loadStudents();
+      } catch (e) {
+        showToast("통신 오류가 발생했습니다.", true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function submitReport(event) {
+      event.preventDefault();
+      const btn = document.getElementById("repSaveBtn");
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      btn.disabled = true;
+
+      try {
+        const res = await callApi({
+          action: "save_report",
+          token,
+          student_id: document.getElementById("repStudentId").value,
+          period_label: document.getElementById("repPeriod").value.trim(),
+          summary_text: document.getElementById("repSummary").value.trim(),
+          strengths: document.getElementById("repStrengths").value.trim(),
+          next_goal: document.getElementById("repNextGoal").value.trim(),
+          portfolio_url: document.getElementById("repPortfolioUrl").value.trim(),
+          is_published: document.getElementById("repPublished").checked
+        });
+        if (!res.ok) {
+          showToast(res.error || "리포트 저장 실패", true);
+          return;
+        }
+        showToast("성과 리포트가 저장되었습니다.");
+        closeModal("reportModal");
+      } catch (e) {
+        showToast("통신 오류가 발생했습니다.", true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white fade-in ${isError ? "bg-rose-600" : "bg-slate-900"}`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJs(str) {
+      return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
