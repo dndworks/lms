@@ -262,10 +262,22 @@
         try {
           const { authCode, pin } = JSON.parse(savedSession);
           if (authCode && pin) {
+            // F5 새로고침 시 로그인 창이 깜빡이지 않도록 즉시 대시보드 화면으로 전환
+            document.getElementById("loginSection").classList.add("hidden");
+            document.getElementById("dashboardSection").classList.remove("hidden");
+            document.getElementById("logoutBtn").classList.remove("hidden");
+            document.getElementById("refreshBtn").classList.remove("hidden");
+
+            const cachedData = sessionStorage.getItem(PARENT_SESSION_KEY + "_data");
+            if (cachedData) {
+              renderDashboard(JSON.parse(cachedData));
+            }
+
             fetchParentData(authCode, pin, true);
           }
         } catch (e) {
           sessionStorage.removeItem(PARENT_SESSION_KEY);
+          sessionStorage.removeItem(PARENT_SESSION_KEY + "_data");
         }
       }
     });
@@ -340,6 +352,7 @@
 
         // F5 새로고침 유지를 위해 현재 탭 전용 sessionStorage에 임시 저장
         sessionStorage.setItem(PARENT_SESSION_KEY, JSON.stringify({ authCode, pin }));
+        sessionStorage.setItem(PARENT_SESSION_KEY + "_data", JSON.stringify(data));
 
         // 화면 전환 및 데이터 렌더링
         renderDashboard(data);
@@ -372,6 +385,7 @@
 
     function logout() {
       sessionStorage.removeItem(PARENT_SESSION_KEY);
+      sessionStorage.removeItem(PARENT_SESSION_KEY + "_data");
       document.getElementById("dashboardSection").classList.add("hidden");
       document.getElementById("logoutBtn").classList.add("hidden");
       document.getElementById("refreshBtn").classList.add("hidden");
