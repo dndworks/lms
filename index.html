@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>디앤디웍스 학부모 조회 포털</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    }
+    .fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 상단 네비게이션 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          D&amp;D
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-900 leading-tight">디앤디웍스 포털</h1>
+          <p class="text-[11px] text-slate-500">충주지식산업센터 IT·AI 코칭/북클럽</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="logoutBtn" onclick="logout()" class="hidden text-xs font-medium text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+          로그아웃
+        </button>
+        <a href="admin.html" class="text-xs font-medium text-indigo-600 hover:text-indigo-700 px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 transition">
+          관리자
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+    <!-- 1. 로그인 카드 (비인증 상태) -->
+    <section id="loginSection" class="max-w-md mx-auto mt-4 sm:mt-10 fade-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="text-center mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 mx-auto flex items-center justify-center mb-3">
+            <!-- Lock SVG Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h2 class="text-xl font-bold text-slate-900">학부모 조회 로그인</h2>
+          <p class="text-sm text-slate-500 mt-1">안내받으신 학생 코드와 PIN 번호를 입력해 주세요.</p>
+        </div>
+
+        <!-- 메시지 박스 (오류/안내) -->
+        <div id="loginError" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label for="authCodeInput" class="block text-xs font-semibold text-slate-700 mb-1.5">학생 코드</label>
+            <input
+              id="authCodeInput"
+              type="text"
+              required
+              placeholder="예: DND-101"
+              autocomplete="off"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 uppercase"
+            />
+          </div>
+
+          <div>
+            <label for="pinInput" class="block text-xs font-semibold text-slate-700 mb-1.5">PIN 번호</label>
+            <input
+              id="pinInput"
+              type="password"
+              inputmode="numeric"
+              required
+              placeholder="4~6자리 숫자"
+              autocomplete="off"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+          </div>
+
+          <button
+            id="loginSubmitBtn"
+            type="submit"
+            class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            <span>자녀 학습 현황 조회</span>
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-slate-100 text-center">
+          <p class="text-[11px] text-slate-400">
+            개인정보 보호를 위해 PIN 번호는 암호화되어 검증되며,<br />
+            본인 자녀의 공개된 정보만 표시됩니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- API URL 미설정 시 안내 배너 -->
+      <div id="configWarning" class="hidden mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
+        <strong>설정 안내:</strong> <code class="bg-amber-100 px-1 rounded">index.html</code> 상단의 <code class="bg-amber-100 px-1 rounded">API_URL</code>에 배포한 Apps Script 웹 앱 URL을 입력해 주세요.
+      </div>
+    </section>
+
+    <!-- 2. 학부모 대시보드 (인증 완료 상태) -->
+    <section id="dashboardSection" class="hidden space-y-6 fade-in">
+
+      <!-- 요약 프로필 카드 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span id="studentTrackBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">트랙</span>
+              <span id="studentLevelBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">Lv</span>
+              <span id="studentStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">재원중</span>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-900">
+              <span id="studentNameText">학생</span> 학생
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">디앤디웍스 주간 학습 진도 및 포트폴리오 현황</p>
+          </div>
+
+          <a
+            id="driveFolderLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition"
+          >
+            <!-- Folder SVG Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+            </svg>
+            <span>드라이브 포트폴리오 열기</span>
+          </a>
+        </div>
+
+        <!-- 전체 평균 진도율 바 -->
+        <div class="mt-6 pt-5 border-t border-slate-100">
+          <div class="flex items-end justify-between mb-2">
+            <div>
+              <p class="text-xs font-semibold text-slate-600">전체 평균 진도율</p>
+              <p id="progressSummarySub" class="text-[11px] text-slate-400">기록된 주차 기준</p>
+            </div>
+            <span id="avgProgressText" class="text-xl font-bold text-indigo-600">0%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div id="avgProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 과제 미제출 안내 (Lv.1~2 조건부 무료 경고 포함) -->
+        <div id="missedWarningBanner" class="hidden mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+          <div class="text-xs text-rose-800 leading-relaxed">
+            <strong>과제 미제출 안내:</strong> 현재 누적 미제출 과제가 <span id="missedCountText" class="font-bold">0</span>회입니다.
+            조건부 무료 코칭(Lv.1~2) 과정의 경우 2회 이상 미제출 시 수강 보류 대상이 될 수 있으니 가정에서도 확인 부탁드립니다.
+          </div>
+        </div>
+      </div>
+
+      <!-- 2컬럼 레이아웃 (모바일: 1컬럼, 데스크톱: 좌 진도 / 우 리포트) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- 주차별 진도 타임라인 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-slate-900">주차별 진도 &amp; 과제</h3>
+            <span id="logCountBadge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">0주차</span>
+          </div>
+          <div id="progressList" class="space-y-3">
+            <!-- JS로 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 공개된 성과 리포트 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-slate-900">성과 리포트</h3>
+            <span id="reportCountBadge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">0건</span>
+          </div>
+          <div id="reportList" class="space-y-4">
+            <!-- JS로 렌더링 -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="py-6 text-center text-[11px] text-slate-400">
+    &copy; 2026 디앤디웍스(충주지식산업센터). All rights reserved.
+  </footer>
+
+  <script>
+    /**
+     * [필수 설정]
+     * Apps Script 웹 앱 배포 후 발급받은 URL을 아래에 붙여넣으세요.
+     * 예: "https://script.google.com/macros/s/AKfycbx.../exec"
+     */
+    const API_URL = "https://script.google.com/macros/s/AKfycbweQweCRKFvwLjE6PlMI8SrOwu55kZ7Nhn5ILKaOIVqLUcygmd3jyHCF2rPUejfxstGiQ/exec";
+
+    // 한글 매핑 테이블
+    const TRACK_LABELS = {
+      OA_DIAT: "OA (DIAT)",
+      BLOCK_AICO: "블록코딩 (aico / ABC)",
+      TEXT_COSPRO: "텍스트코딩 (COS Pro)"
+    };
+
+    const STATUS_LABELS = {
+      ACTIVE: { text: "재원중", cls: "bg-emerald-50 text-emerald-700" },
+      HOLD: { text: "보류", cls: "bg-amber-50 text-amber-700" },
+      DROPPED: { text: "중단/탈락", cls: "bg-rose-50 text-rose-700" },
+      GRADUATED: { text: "수료", cls: "bg-blue-50 text-blue-700" }
+    };
+
+    const ATTENDANCE_LABELS = {
+      PRESENT: { text: "출석", cls: "text-emerald-600 bg-emerald-50" },
+      LATE: { text: "지각", cls: "text-amber-600 bg-amber-50" },
+      ABSENT: { text: "결석", cls: "text-rose-600 bg-rose-50" }
+    };
+
+    const ASSIGNMENT_LABELS = {
+      SUBMITTED: { text: "제출완료", cls: "text-indigo-700 bg-indigo-50" },
+      MISSED: { text: "미제출", cls: "text-rose-700 bg-rose-50" },
+      RESUBMIT: { text: "재제출요청", cls: "text-amber-700 bg-amber-50" },
+      EXEMPT: { text: "면제", cls: "text-slate-600 bg-slate-100" }
+    };
+
+    // 초기 API URL 설정 여부 확인
+    window.addEventListener("DOMContentLoaded", () => {
+      if (!API_URL || API_URL.includes("여기에_")) {
+        document.getElementById("configWarning").classList.remove("hidden");
+      }
+    });
+
+    // 로그인 처리 (parent_view 호출)
+    async function handleLogin(event) {
+      event.preventDefault();
+
+      const errorBox = document.getElementById("loginError");
+      const submitBtn = document.getElementById("loginSubmitBtn");
+      const authCode = document.getElementById("authCodeInput").value.trim().toUpperCase();
+      const pin = document.getElementById("pinInput").value.trim();
+
+      errorBox.classList.add("hidden");
+
+      if (!API_URL || API_URL.includes("여기에_")) {
+        showError("API_URL이 아직 설정되지 않았습니다. 관리자에게 문의해 주세요.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "조회 중...";
+
+      try {
+        // CORS Preflight 우회를 위해 text/plain 헤더 사용
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "parent_view",
+            auth_code: authCode,
+            pin: pin
+          })
+        });
+
+        const data = await response.json();
+
+        if (!data.ok) {
+          showError(data.error || "조회에 실패했습니다. 입력 정보를 다시 확인해 주세요.");
+          return;
+        }
+
+        // 화면 전환 및 데이터 렌더링
+        renderDashboard(data);
+        document.getElementById("loginSection").classList.add("hidden");
+        document.getElementById("dashboardSection").classList.remove("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+
+        // 보안을 위해 PIN 입력창 비우기
+        document.getElementById("pinInput").value = "";
+
+      } catch (err) {
+        showError("서버와 통신하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "자녀 학습 현황 조회";
+      }
+    }
+
+    function showError(message) {
+      const errorBox = document.getElementById("loginError");
+      errorBox.textContent = message;
+      errorBox.classList.remove("hidden");
+    }
+
+    function logout() {
+      document.getElementById("dashboardSection").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("loginSection").classList.remove("hidden");
+      document.getElementById("loginError").classList.add("hidden");
+    }
+
+    // 대시보드 데이터 렌더링
+    function renderDashboard(data) {
+      const profile = data.profile || {};
+      const logs = Array.isArray(data.progress_logs) ? data.progress_logs : [];
+      const reports = Array.isArray(data.reports) ? data.reports : [];
+
+      // 1. 프로필 헤더
+      document.getElementById("studentNameText").textContent = profile.student_name || "학생";
+      document.getElementById("studentTrackBadge").textContent = TRACK_LABELS[profile.track] || profile.track || "트랙";
+      document.getElementById("studentLevelBadge").textContent = profile.level || "Lv";
+
+      const statusInfo = STATUS_LABELS[profile.status] || { text: profile.status || "확인중", cls: "bg-slate-100 text-slate-700" };
+      const statusBadge = document.getElementById("studentStatusBadge");
+      statusBadge.textContent = statusInfo.text;
+      statusBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusInfo.cls}`;
+
+      const driveLink = document.getElementById("driveFolderLink");
+      if (profile.drive_folder_url) {
+        driveLink.href = profile.drive_folder_url;
+        driveLink.classList.remove("hidden");
+      } else {
+        driveLink.classList.add("hidden");
+      }
+
+      // 2. 평균 진도율 계산
+      let avgProgress = 0;
+      if (logs.length > 0) {
+        const sum = logs.reduce((acc, item) => acc + Number(item.progress_rate || 0), 0);
+        avgProgress = Math.round(sum / logs.length);
+      }
+      document.getElementById("avgProgressText").textContent = `${avgProgress}%`;
+      document.getElementById("avgProgressBar").style.width = `${avgProgress}%`;
+      document.getElementById("progressSummarySub").textContent = logs.length > 0 ? `총 ${logs.length}주차 기록 기준` : "아직 기록된 진도가 없습니다";
+
+      // 3. 과제 미제출 경고 배너
+      const missedCount = Number(profile.missed_count || 0);
+      const warningBanner = document.getElementById("missedWarningBanner");
+      if (missedCount >= 2) {
+        document.getElementById("missedCountText").textContent = missedCount;
+        warningBanner.classList.remove("hidden");
+      } else {
+        warningBanner.classList.add("hidden");
+      }
+
+      // 4. 주차별 진도 목록
+      document.getElementById("logCountBadge").textContent = `${logs.length}주차`;
+      const progressList = document.getElementById("progressList");
+      progressList.innerHTML = "";
+
+      if (logs.length === 0) {
+        progressList.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">아직 등록된 주차별 진도 기록이 없습니다.</p>`;
+      } else {
+        logs.forEach(item => {
+          const att = ATTENDANCE_LABELS[item.attendance] || { text: item.attendance, cls: "text-slate-600 bg-slate-100" };
+          const asg = ASSIGNMENT_LABELS[item.assignment_status] || { text: item.assignment_status, cls: "text-slate-600 bg-slate-100" };
+          const rate = Math.min(100, Math.max(0, Number(item.progress_rate || 0)));
+          const dateStr = item.session_date ? String(item.session_date).slice(0, 10) : "";
+
+          const card = document.createElement("div");
+          card.className = "p-4 rounded-xl border border-slate-100 bg-slate-50/70 space-y-2.5";
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-sm font-bold text-slate-900">${escapeHtml(item.week_no)}주차</span>
+                <span class="text-[11px] text-slate-400 ml-1.5">${escapeHtml(dateStr)}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${att.cls}">${escapeHtml(att.text)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${asg.cls}">${escapeHtml(asg.text)}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-indigo-500 rounded-full" style="width: ${rate}%"></div>
+              </div>
+              <span class="text-xs font-semibold text-slate-700 w-9 text-right">${rate}%</span>
+            </div>
+          `;
+          progressList.appendChild(card);
+        });
+      }
+
+      // 5. 성과 리포트 목록
+      document.getElementById("reportCountBadge").textContent = `${reports.length}건`;
+      const reportList = document.getElementById("reportList");
+      reportList.innerHTML = "";
+
+      if (reports.length === 0) {
+        reportList.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">공개된 성과 리포트가 아직 없습니다.</p>`;
+      } else {
+        reports.forEach(r => {
+          const card = document.createElement("div");
+          card.className = "p-4 rounded-xl border border-indigo-100 bg-indigo-50/30 space-y-3";
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-indigo-900">${escapeHtml(r.period_label || "성과 리포트")}</span>
+              ${r.portfolio_url ? `
+                <a href="${escapeAttr(r.portfolio_url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-indigo-600 hover:underline">
+                  대표 산출물 보기 &rarr;
+                </a>
+              ` : ""}
+            </div>
+            <div class="space-y-2 text-xs text-slate-700 leading-relaxed">
+              ${r.summary_text ? `<p><strong class="text-slate-900">성취 요약:</strong> ${escapeHtml(r.summary_text)}</p>` : ""}
+              ${r.strengths ? `<p><strong class="text-slate-900">강점:</strong> ${escapeHtml(r.strengths)}</p>` : ""}
+              ${r.next_goal ? `<p><strong class="text-slate-900">다음 목표:</strong> ${escapeHtml(r.next_goal)}</p>` : ""}
+            </div>
+          `;
+          reportList.appendChild(card);
+        });
+      }
+    }
+
+    // XSS 방지 유틸리티
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(url) {
+      const s = String(url ?? "").trim();
+      if (s.startsWith("http://") || s.startsWith("https://")) return escapeHtml(s);
+      return "#";
+    }
+  </script>
+</body>
+</html>
