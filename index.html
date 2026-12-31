@@ -224,6 +224,32 @@
     const PARENT_SESSION_KEY = "dnd_parent_session";
 
     // 한글 매핑 테이블
+    const TRACK_LABELS = {
+      OA_DIAT: "OA (DIAT)",
+      BLOCK_AICO: "블록코딩 (aico/ABC)",
+      TEXT_COSPRO: "텍스트코딩 (COS Pro)"
+    };
+
+    const STATUS_LABELS = {
+      ACTIVE: { text: "재원중", cls: "bg-emerald-50 text-emerald-700" },
+      HOLD: { text: "보류", cls: "bg-amber-50 text-amber-700" },
+      DROPPED: { text: "중단/탈락", cls: "bg-rose-50 text-rose-700" },
+      GRADUATED: { text: "수료", cls: "bg-blue-50 text-blue-700" }
+    };
+
+    const ATTENDANCE_LABELS = {
+      PRESENT: { text: "출석", cls: "text-emerald-700 bg-emerald-50" },
+      LATE: { text: "지각", cls: "text-amber-700 bg-amber-50" },
+      ABSENT: { text: "결석", cls: "text-rose-700 bg-rose-50" }
+    };
+
+    const ASSIGNMENT_LABELS = {
+      SUBMITTED: { text: "과제 제출", cls: "text-indigo-700 bg-indigo-50" },
+      MISSED: { text: "미제출", cls: "text-rose-700 bg-rose-50" },
+      RESUBMIT: { text: "재제출요청", cls: "text-amber-700 bg-amber-50" },
+      EXEMPT: { text: "면제", cls: "text-slate-600 bg-slate-100" }
+    };
+
     // 초기 API URL 설정 여부 확인 및 F5 새로고침 시 세션 복구
     window.addEventListener("DOMContentLoaded", () => {
       if (!API_URL || API_URL.includes("여기에_")) {
@@ -326,6 +352,7 @@
         document.getElementById("pinInput").value = "";
 
       } catch (err) {
+        console.error(err);
         if (!isAutoRestore) {
           showError("서버와 통신하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
         }
