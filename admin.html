@@ -157,6 +157,13 @@
         </div>
 
         <span id="tableCountBadge" class="ml-auto text-xs font-medium text-slate-500">0명</span>
+
+        <button onclick="downloadCsv()" class="text-xs font-semibold text-slate-700 hover:text-slate-900 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 transition">
+          CSV 다운로드
+        </button>
+        <button onclick="openAddStudentModal()" class="text-xs font-semibold text-white px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 transition">
+          + 학생 등록
+        </button>
       </div>
 
       <!-- 학생 목록 테이블 -->
@@ -247,47 +254,100 @@
     </div>
   </div>
 
-  <!-- 모달: 성과 리포트 작성 -->
-  <div id="reportModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <!-- 모달: 학생 신규 등록 -->
+  <div id="addStudentModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 fade-in">
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h3 class="text-base font-bold text-slate-900">성과 리포트 작성</h3>
-          <p id="reportModalStudent" class="text-xs text-slate-500 mt-0.5"></p>
+          <h3 class="text-base font-bold text-slate-900">학생 신규 등록</h3>
+          <p class="text-xs text-slate-500 mt-0.5">등록 시 학부모 포털용 PIN은 암호화(SHA-256)되어 저장됩니다.</p>
         </div>
-        <button onclick="closeModal('reportModal')" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+        <button onclick="closeModal('addStudentModal')" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
       </div>
 
-      <form onsubmit="submitReport(event)" class="space-y-3.5 text-xs">
-        <input type="hidden" id="repStudentId" />
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">대상 기간</label>
-          <input id="repPeriod" type="text" required placeholder="예: 2026년 12월" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+      <form onsubmit="submitAddStudent(event)" class="space-y-3.5 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">학생 이름 *</label>
+            <input id="newStudentName" type="text" required placeholder="예: 홍길동" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">학생 코드 (로그인 ID) *</label>
+            <input id="newAuthCode" type="text" required placeholder="예: DND-103" class="w-full px-3 py-2 rounded-lg border border-slate-300 uppercase" />
+          </div>
         </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">성취 요약 (학부모 노출)</label>
-          <textarea id="repSummary" rows="2" required class="w-full px-3 py-2 rounded-lg border border-slate-300"></textarea>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">학부모 성함</label>
+            <input id="newParentName" type="text" placeholder="예: 홍부모" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">학부모 연락처</label>
+            <input id="newParentPhone" type="text" placeholder="010-0000-0000" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
         </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">강점 및 우수 사례</label>
-          <textarea id="repStrengths" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300"></textarea>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">트랙</label>
+            <select id="newTrack" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="OA_DIAT">OA (DIAT)</option>
+              <option value="BLOCK_AICO" selected>블록코딩 (aico/ABC)</option>
+              <option value="TEXT_COSPRO">텍스트코딩 (COS Pro)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">레벨</label>
+            <select id="newLevel" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="Lv1">Lv1 (조건부 무료)</option>
+              <option value="Lv2">Lv2 (조건부 무료)</option>
+              <option value="Lv3">Lv3 (유료 구독)</option>
+              <option value="Lv4">Lv4 (유료 구독)</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">다음 목표 / 가정 협조 사항</label>
-          <textarea id="repNextGoal" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300"></textarea>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">초기 PIN 번호 (4~6자리) *</label>
+            <input id="newPin" type="text" required minlength="4" maxlength="6" value="1234" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">드라이브 폴더 URL (선택)</label>
+            <input id="newDriveUrl" type="url" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
         </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">대표 산출물 링크 (선택)</label>
-          <input id="repPortfolioUrl" type="url" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-        </div>
-        <label class="flex items-center gap-2 pt-1 cursor-pointer">
-          <input id="repPublished" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600" />
-          <span class="font-semibold text-slate-700">학부모 포털에 즉시 공개</span>
-        </label>
 
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('reportModal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">취소</button>
-          <button type="submit" id="repSaveBtn" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">리포트 저장</button>
+          <button type="button" onclick="closeModal('addStudentModal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">취소</button>
+          <button type="submit" id="addStudentBtn" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">학생 등록하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 모달: PIN 번호 초기화 / 변경 -->
+  <div id="pinModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">PIN 번호 초기화/변경</h3>
+          <p id="pinModalStudent" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('pinModal')" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="submitResetPin(event)" class="space-y-3.5 text-xs">
+        <input type="hidden" id="pinStudentId" />
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">새 PIN 번호 (4~6자리 숫자)</label>
+          <input id="newPinValue" type="text" required minlength="4" maxlength="6" placeholder="예: 5678" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <p class="text-[11px] text-slate-400">변경 즉시 이전 PIN은 만료되며, 학부모님께 새 PIN 번호를 안내해 주세요.</p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('pinModal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">취소</button>
+          <button type="submit" id="pinSaveBtn" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">PIN 변경</button>
         </div>
       </form>
     </div>
@@ -298,8 +358,9 @@
      * [필수 설정]
      * Apps Script 웹 앱 배포 후 발급받은 URL을 아래에 붙여넣으세요.
      */
-    const API_URL = "https://script.google.com/macros/s/AKfycby3YuILYw3RTdG4LRjNODUDRYtDw78mS9tkvRtcy7P-oYcJhmOs-p6ebKu2fzuAnisIFQ/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbye9tOVrsns6Gd_Xc0JXEKCMuzFJCH9EKKEZvudaVM60kn0tAwMzyrND_7Z3YdNRYWC1A/exec";
     const TOKEN_KEY = "dnd_admin_token";
+    let currentStudents = [];
 
     const TRACK_LABELS = {
       OA_DIAT: "OA (DIAT)",
@@ -403,6 +464,7 @@
           return;
         }
         const students = Array.isArray(res.data) ? res.data : [];
+        currentStudents = students;
         updateKpis(students);
         renderTable(students);
       } catch (e) {
@@ -470,6 +532,9 @@
             <button onclick="openReportModal('${escapeJs(s.student_id)}', '${escapeJs(s.student_name)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold">
               리포트
             </button>
+            <button onclick="openPinModal('${escapeJs(s.student_id)}', '${escapeJs(s.student_name)}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium">
+              PIN변경
+            </button>
             <button onclick="toggleStatus('${escapeJs(s.student_id)}', '${nextStatus}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-medium">
               ${nextStatusLabel}
             </button>
@@ -513,6 +578,117 @@
 
     function closeModal(id) {
       document.getElementById(id).classList.add("hidden");
+    }
+
+    function openAddStudentModal() {
+      document.getElementById("newStudentName").value = "";
+      document.getElementById("newAuthCode").value = "";
+      document.getElementById("newParentName").value = "";
+      document.getElementById("newParentPhone").value = "";
+      document.getElementById("newPin").value = "1234";
+      document.getElementById("newDriveUrl").value = "";
+      document.getElementById("addStudentModal").classList.remove("hidden");
+    }
+
+    async function submitAddStudent(event) {
+      event.preventDefault();
+      const btn = document.getElementById("addStudentBtn");
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      btn.disabled = true;
+
+      try {
+        const res = await callApi({
+          action: "add_student",
+          token,
+          student_name: document.getElementById("newStudentName").value.trim(),
+          auth_code: document.getElementById("newAuthCode").value.trim().toUpperCase(),
+          parent_name: document.getElementById("newParentName").value.trim(),
+          parent_phone: document.getElementById("newParentPhone").value.trim(),
+          track: document.getElementById("newTrack").value,
+          level: document.getElementById("newLevel").value,
+          pin: document.getElementById("newPin").value.trim(),
+          drive_folder_url: document.getElementById("newDriveUrl").value.trim()
+        });
+        if (!res.ok) {
+          showToast(res.error || "학생 등록 실패", true);
+          return;
+        }
+        showToast(`학생 등록 완료 (${res.auth_code})`);
+        closeModal("addStudentModal");
+        loadStudents();
+      } catch (e) {
+        showToast("통신 오류가 발생했습니다.", true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openPinModal(studentId, studentName) {
+      document.getElementById("pinStudentId").value = studentId;
+      document.getElementById("pinModalStudent").textContent = `${studentName} (${studentId})`;
+      document.getElementById("newPinValue").value = "";
+      document.getElementById("pinModal").classList.remove("hidden");
+    }
+
+    async function submitResetPin(event) {
+      event.preventDefault();
+      const btn = document.getElementById("pinSaveBtn");
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      btn.disabled = true;
+
+      try {
+        const res = await callApi({
+          action: "reset_pin",
+          token,
+          student_id: document.getElementById("pinStudentId").value,
+          new_pin: document.getElementById("newPinValue").value.trim()
+        });
+        if (!res.ok) {
+          showToast(res.error || "PIN 변경 실패", true);
+          return;
+        }
+        showToast("PIN 번호가 성공적으로 변경되었습니다.");
+        closeModal("pinModal");
+      } catch (e) {
+        showToast("통신 오류가 발생했습니다.", true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function downloadCsv() {
+      if (!currentStudents.length) {
+        showToast("다운로드할 학생 데이터가 없습니다.", true);
+        return;
+      }
+
+      const headers = ["학생ID", "학생이름", "학생코드", "학부모명", "연락처", "트랙", "레벨", "상태", "미제출횟수", "드라이브링크"];
+      const rows = currentStudents.map(s => [
+        s.student_id,
+        s.student_name,
+        s.auth_code,
+        s.parent_name || "",
+        s.parent_phone || "",
+        TRACK_LABELS[s.track] || s.track,
+        s.level,
+        (STATUS_BADGES[s.status] || {}).text || s.status,
+        Number(s.missed_count || 0),
+        s.drive_folder_url || ""
+      ]);
+
+      const escapeCsv = val => `"${String(val ?? "").replace(/"/g, '""')}"`;
+      const csvContent = "\uFEFF" + [headers, ...rows].map(r => r.map(escapeCsv).join(",")).join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `dndworks_students_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast("CSV 파일이 다운로드되었습니다.");
     }
 
     async function submitProgress(event) {
