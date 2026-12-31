@@ -39,6 +39,9 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <button id="refreshBtn" onclick="refreshDashboard()" class="hidden text-xs font-medium text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+          새로고침
+        </button>
         <button id="logoutBtn" onclick="logout()" class="hidden text-xs font-medium text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
           로그아웃
         </button>
@@ -218,38 +221,26 @@
      * 예: "https://script.google.com/macros/s/AKfycbx.../exec"
      */
     const API_URL = "https://script.google.com/macros/s/AKfycbye9tOVrsns6Gd_Xc0JXEKCMuzFJCH9EKKEZvudaVM60kn0tAwMzyrND_7Z3YdNRYWC1A/exec";
+    const PARENT_SESSION_KEY = "dnd_parent_session";
 
     // 한글 매핑 테이블
-    const TRACK_LABELS = {
-      OA_DIAT: "OA (DIAT)",
-      BLOCK_AICO: "블록코딩 (aico / ABC)",
-      TEXT_COSPRO: "텍스트코딩 (COS Pro)"
-    };
-
-    const STATUS_LABELS = {
-      ACTIVE: { text: "재원중", cls: "bg-emerald-50 text-emerald-700" },
-      HOLD: { text: "보류", cls: "bg-amber-50 text-amber-700" },
-      DROPPED: { text: "중단/탈락", cls: "bg-rose-50 text-rose-700" },
-      GRADUATED: { text: "수료", cls: "bg-blue-50 text-blue-700" }
-    };
-
-    const ATTENDANCE_LABELS = {
-      PRESENT: { text: "출석", cls: "text-emerald-600 bg-emerald-50" },
-      LATE: { text: "지각", cls: "text-amber-600 bg-amber-50" },
-      ABSENT: { text: "결석", cls: "text-rose-600 bg-rose-50" }
-    };
-
-    const ASSIGNMENT_LABELS = {
-      SUBMITTED: { text: "제출완료", cls: "text-indigo-700 bg-indigo-50" },
-      MISSED: { text: "미제출", cls: "text-rose-700 bg-rose-50" },
-      RESUBMIT: { text: "재제출요청", cls: "text-amber-700 bg-amber-50" },
-      EXEMPT: { text: "면제", cls: "text-slate-600 bg-slate-100" }
-    };
-
-    // 초기 API URL 설정 여부 확인
+    // 초기 API URL 설정 여부 확인 및 F5 새로고침 시 세션 복구
     window.addEventListener("DOMContentLoaded", () => {
       if (!API_URL || API_URL.includes("여기에_")) {
         document.getElementById("configWarning").classList.remove("hidden");
+      }
+
+      // sessionStorage에 저장된 조회 자격이 있으면 자동 재조회 (탭 닫을 시 자동 삭제)
+      const savedSession = sessionStorage.getItem(PARENT_SESSION_KEY);
+      if (savedSession) {
+        try {
+          const { authCode, pin } = JSON.parse(savedSession);
+          if (authCode && pin) {
+            fetchParentData(authCode, pin, true);
+          }
+        } catch (e) {
+          sessionStorage.removeItem(PARENT_SESSION_KEY);
+        }
       }
     });
 
@@ -257,10 +248,37 @@
     async function handleLogin(event) {
       event.preventDefault();
 
-      const errorBox = document.getElementById("loginError");
-      const submitBtn = document.getElementById("loginSubmitBtn");
       const authCode = document.getElementById("authCodeInput").value.trim().toUpperCase();
       const pin = document.getElementById("pinInput").value.trim();
+
+      await fetchParentData(authCode, pin, false);
+    }
+
+    // 새로고침 버튼 클릭 시 최신 데이터 재조회
+    async function refreshDashboard() {
+      const savedSession = sessionStorage.getItem(PARENT_SESSION_KEY);
+      if (!savedSession) {
+        logout();
+        return;
+      }
+
+      const btn = document.getElementById("refreshBtn");
+      btn.disabled = true;
+      btn.textContent = "불러오는 중...";
+
+      try {
+        const { authCode, pin } = JSON.parse(savedSession);
+        await fetchParentData(authCode, pin, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "새로고침";
+      }
+    }
+
+    // API 호출 공통 함수
+    async function fetchParentData(authCode, pin, isAutoRestore) {
+      const errorBox = document.getElementById("loginError");
+      const submitBtn = document.getElementById("loginSubmitBtn");
 
       errorBox.classList.add("hidden");
 
@@ -269,8 +287,10 @@
         return;
       }
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = "조회 중...";
+      if (!isAutoRestore) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "조회 중...";
+      }
 
       try {
         // CORS Preflight 우회를 위해 text/plain 헤더 사용
@@ -287,24 +307,33 @@
         const data = await response.json();
 
         if (!data.ok) {
+          sessionStorage.removeItem(PARENT_SESSION_KEY);
           showError(data.error || "조회에 실패했습니다. 입력 정보를 다시 확인해 주세요.");
           return;
         }
+
+        // F5 새로고침 유지를 위해 현재 탭 전용 sessionStorage에 임시 저장
+        sessionStorage.setItem(PARENT_SESSION_KEY, JSON.stringify({ authCode, pin }));
 
         // 화면 전환 및 데이터 렌더링
         renderDashboard(data);
         document.getElementById("loginSection").classList.add("hidden");
         document.getElementById("dashboardSection").classList.remove("hidden");
         document.getElementById("logoutBtn").classList.remove("hidden");
+        document.getElementById("refreshBtn").classList.remove("hidden");
 
         // 보안을 위해 PIN 입력창 비우기
         document.getElementById("pinInput").value = "";
 
       } catch (err) {
-        showError("서버와 통신하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+        if (!isAutoRestore) {
+          showError("서버와 통신하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+        }
       } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "자녀 학습 현황 조회";
+        if (!isAutoRestore) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "자녀 학습 현황 조회";
+        }
       }
     }
 
@@ -315,8 +344,10 @@
     }
 
     function logout() {
+      sessionStorage.removeItem(PARENT_SESSION_KEY);
       document.getElementById("dashboardSection").classList.add("hidden");
       document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("refreshBtn").classList.add("hidden");
       document.getElementById("loginSection").classList.remove("hidden");
       document.getElementById("loginError").classList.add("hidden");
     }
